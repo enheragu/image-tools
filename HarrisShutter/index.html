@@ -1,281 +1,125 @@
 ---
 layout: tool_document
-redirect_path: /image-tools
-header_supertitle: Image Tools
 meta_title: HarrisShutter - RGB/CYM Channel Fusion
 meta_description: Create Harris Shutter images by assigning source photos to RGB or CYM channels and exporting the fused result.
-og_title: HarrisShutter - RGB/CYM channel fusion
-icon_href: /image-tools/HarrisShutter/assets/favicon.svg
-lang_mode: path
-with_manifest: true
 webapp_application_category: PhotoApplication
-header_title: HarrisShutter
+with_manifest: true
 header_subtitle: RGB/CYM channel fusion for Harris Shutter composites
-header_subtitle_id: subtitle
 intro_title: What is Harris Shutter?
-intro_text: Harris Shutter combines three photos by mapping each one to an independent channel. If there is motion between shots, it creates the characteristic color-shift effect. RGB works as additive light mixing and often looks strong on dark scenes; CYM is a subtractive-style mapping that can look striking on lighter backgrounds.
-footer_credits_html: |
-  <p id="footer-source">HR python version: <a href="https://gist.github.com/enheragu/4e3df5fcf7eb60f12ca76c28b74a0905" target="_blank" rel="noopener noreferrer">enheragu/harris_shutter.py</a></p>
-  <p id="footer-author">Author: <a href="https://enheragu.github.io/" target="_blank" rel="noopener noreferrer">Enrique Heredia-Aguado</a></p>
+intro_text: "The Harris shutter was originally a device that alternated three color filters while an image was taken. The exposure was split into three subexposures, each capturing a different color. With digital images, a similar effect can be obtained by taking one channel from each of three images and merging them. When something changes between the images, the mix of colors creates a characteristic effect that varies with the channels being mixed. It also depends on the light and colors of the scene. The pattern can be additive, in which red, green, and blue can be distinguished. In brighter scenes it is more subtractive, and cyan, yellow, and magenta stand out instead.<br><br>This tool mixes three images in the RGB or CYM color representation. In addition, a custom mode lets you choose the color of each image. If the selected colors are not complementary, the result can lose information, because they do not cover the whole original spectrum. Once generated, the image can be adjusted before downloading."
+footer_credits:
+  - role: source
+    name: enheragu/harris_shutter.py
+    url: https://gist.github.com/enheragu/4e3df5fcf7eb60f12ca76c28b74a0905
+    label_en: "Python version:"
+    label_es: "Versión en Python:"
+  - role: author
+with_image_card: true
+with_lightbox: true
 with_heic_loader: true
 with_color_picker: true
+with_sim_status: true
 custom_css:
   - css/style.css
 custom_js:
+  - ../assets/image-adjust.js
+  - js/i18n.js
   - js/app.js
 ---
-<!--THEME_BODY-->
   <div class="content-shell">
-    <main>
-      <section class="panel panel-controls">
+    <div class="shared-stack">
+
+      <section class="panel" aria-labelledby="setup-title">
         <div class="panel-header">
-          {% include widgets/widget_section_heading.html
-            tag='h2'
-            title_id='cfg-title'
-            title_class='shared-panel-title'
-            title='Fusion setup'
-            emphasis='subtle'
-          %}
+          <h2 id="setup-title" class="shared-panel-title" data-i18n="cfgTitle">Fusion setup</h2>
         </div>
 
-        <div class="panel-block mode-actions-row">
-          <div class="mode-view-cluster">
-            <div class="mode-control">
-              <label id="lbl-mode">Color mode</label>
-              <div class="shared-segmented-group shared-segmented-sm shared-segmented-3 mode-toggle" role="group" aria-labelledby="lbl-mode">
-                <button id="btn-mode-rgb" class="btn-ghost btn-sm active" type="button" data-color-mode="RGB">RGB</button>
-                <button id="btn-mode-cym" class="btn-ghost btn-sm" type="button" data-color-mode="CYM">CYM</button>
-                <button id="btn-mode-custom" class="btn-ghost btn-sm" type="button" data-color-mode="CUSTOM">Custom</button>
-              </div>
-            </div>
-            <div class="custom-presets-col" id="custom-presets-row">
-              <label id="lbl-custom-presets" class="custom-presets-label">Presets</label>
-              <div class="shared-segmented-group shared-segmented-sm shared-segmented-3 custom-presets" role="group" aria-labelledby="lbl-custom-presets">
-                <button id="btn-preset-autumn" class="btn-ghost btn-sm" type="button" data-custom-preset="autumn">Autumn</button>
-                <button id="btn-preset-neon" class="btn-ghost btn-sm" type="button" data-custom-preset="neon">Neon</button>
-                <button id="btn-preset-earth" class="btn-ghost btn-sm" type="button" data-custom-preset="earth">Earth</button>
-              </div>
-            </div>
-            <div class="view-control">
-              <label id="lbl-global-view">View</label>
-              <div class="shared-segmented-group shared-segmented-sm shared-segmented-2" role="group" aria-labelledby="lbl-global-view">
-                <button id="btn-view-original" class="btn-ghost btn-sm active" type="button" data-view-mode="original">Original</button>
-                <button id="btn-view-channel" class="btn-ghost btn-sm" type="button" data-view-mode="channel">Channel</button>
-              </div>
+        <div class="panel-block fusion-options">
+          <div class="shared-field">
+            <span id="mode-label" class="shared-field-name" data-i18n="mode">Color mode</span>
+            <div id="mode" class="shared-segmented-group" role="group" aria-labelledby="mode-label">
+              <button class="btn-ghost" type="button" data-value="RGB" aria-pressed="true">RGB</button>
+              <button class="btn-ghost" type="button" data-value="CYM" aria-pressed="false">CYM</button>
+              <button class="btn-ghost" type="button" data-value="CUSTOM" aria-pressed="false" data-i18n="modeCustom">Custom</button>
             </div>
           </div>
-          <div class="action-inline shared-btn-group shared-btn-group--2">
-            <button id="btn-generate" class="btn-primary" type="button">Generate fusion</button>
-            <button id="btn-download" class="btn-secondary" type="button" disabled>Download image</button>
+          <div id="presets-field" class="shared-field hidden">
+            <span id="presets-label" class="shared-field-name">Presets</span>
+            <div id="presets" class="shared-segmented-group" role="group" aria-labelledby="presets-label">
+              <button class="btn-ghost" type="button" data-value="autumn" aria-pressed="false" data-i18n="presetAutumn">Autumn</button>
+              <button class="btn-ghost" type="button" data-value="neon" aria-pressed="false" data-i18n="presetNeon">Neon</button>
+              <button class="btn-ghost" type="button" data-value="earth" aria-pressed="false" data-i18n="presetEarth">Earth</button>
+            </div>
+          </div>
+          <div class="shared-field">
+            <span id="view-label" class="shared-field-name" data-i18n="view">View</span>
+            <div id="view" class="shared-segmented-group" role="group" aria-labelledby="view-label">
+              <button class="btn-ghost" type="button" data-value="original" aria-pressed="true">Original</button>
+              <button class="btn-ghost" type="button" data-value="channel" aria-pressed="false" data-i18n="viewChannel">Channel</button>
+            </div>
           </div>
         </div>
 
-        <div class="panel-block source-grid" id="source-grid">
-          <div class="workflow-symbols" aria-hidden="true">
-            <span class="workflow-symbol workflow-plus workflow-plus-1">+</span>
-            <span class="workflow-symbol workflow-plus workflow-plus-2">+</span>
-            <span class="workflow-symbol workflow-eq">=</span>
-          </div>
-
-          <article class="source-card" data-slot="0">
-            <div class="panel-header subpanel-header source-card-header">
-              {% include widgets/widget_section_heading.html
-                tag='h2'
-                title_id='src1-title'
-                title_class='shared-panel-title'
-                title='Image 1'
-                emphasis='subtle'
-              %}
-            </div>
-            <div class="source-inline">
-              <div class="file-picker-wrap">
-                <input id="file-0" class="file-input-native sr-only" type="file" accept="image/*">
-                <label for="file-0" id="file-label-0" class="btn-secondary file-picker-btn">Browse</label>
-                <span id="file-name-0" class="file-name">No image selected</span>
+        <div class="panel-block">
+          <div class="fusion-sum">
+            {% assign numbers = '1,2,3' | split: ',' %}
+            {% for number in numbers %}
+            {% assign canvas_id = 'photo-' | append: number %}
+            {% assign file_input_id = 'photo-file-' | append: number %}
+            <article id="photo-card-{{ number }}" class="fusion-card" aria-labelledby="photo-title-{{ number }}">
+              <div class="fusion-card-head">
+                <h3 id="photo-title-{{ number }}" class="shared-panel-title" data-es="Imagen {{ number }}">Image {{ number }}</h3>
+                <select id="photo-channel-{{ number }}" class="channel-select" aria-label="Assign channel" data-i18n-aria-label="assignChannel"></select>
+                <button id="photo-color-{{ number }}" class="shared-color-button hidden" type="button" aria-label="Custom color" data-i18n-aria-label="customColor"></button>
               </div>
-              <select id="assign-0" aria-label="Assign channel"></select>
-              <div class="custom-color-control" data-custom-slot="0">
-                <button id="custom-swatch-0" class="custom-color-swatch" type="button" aria-label="Custom color 1" aria-expanded="false"></button>              </div>
-            </div>
-            {% include widgets/widget_image_card.html
-              slot='0'
-              canvas_id='preview-0'
-              file_input_id='file-0'
-              drop_hint_id='src1-drop-hint'
-            %}
-          </article>
-
-          <article class="source-card" data-slot="1">
-            <div class="panel-header subpanel-header source-card-header">
-              {% include widgets/widget_section_heading.html
-                tag='h2'
-                title_id='src2-title'
-                title_class='shared-panel-title'
-                title='Image 2'
-                emphasis='subtle'
-              %}
-            </div>
-            <div class="source-inline">
-              <div class="file-picker-wrap">
-                <input id="file-1" class="file-input-native sr-only" type="file" accept="image/*">
-                <label for="file-1" id="file-label-1" class="btn-secondary file-picker-btn">Browse</label>
-                <span id="file-name-1" class="file-name">No image selected</span>
+              <div class="fusion-card-tools">
+                <label for="{{ file_input_id }}" class="btn-secondary" data-i18n="browse">Browse</label>
+                <span id="photo-name-{{ number }}" class="photo-name"></span>
               </div>
-              <select id="assign-1" aria-label="Assign channel"></select>
-              <div class="custom-color-control" data-custom-slot="1">
-                <button id="custom-swatch-1" class="custom-color-swatch" type="button" aria-label="Custom color 2" aria-expanded="false"></button>              </div>
-            </div>
-            {% include widgets/widget_image_card.html
-              slot='1'
-              canvas_id='preview-1'
-              file_input_id='file-1'
-              drop_hint_id='src2-drop-hint'
-            %}
-          </article>
-
-          <article class="source-card" data-slot="2">
-            <div class="panel-header subpanel-header source-card-header">
-              {% include widgets/widget_section_heading.html
-                tag='h2'
-                title_id='src3-title'
-                title_class='shared-panel-title'
-                title='Image 3'
-                emphasis='subtle'
-              %}
-            </div>
-            <div class="source-inline">
-              <div class="file-picker-wrap">
-                <input id="file-2" class="file-input-native sr-only" type="file" accept="image/*">
-                <label for="file-2" id="file-label-2" class="btn-secondary file-picker-btn">Browse</label>
-                <span id="file-name-2" class="file-name">No image selected</span>
+              <div class="fusion-card-picture">
+                {% include widgets/widget_image_card.html canvas_id=canvas_id file_input_id=file_input_id width=960 height=640 %}
               </div>
-              <select id="assign-2" aria-label="Assign channel"></select>
-              <div class="custom-color-control" data-custom-slot="2">
-                <button id="custom-swatch-2" class="custom-color-swatch" type="button" aria-label="Custom color 3" aria-expanded="false"></button>              </div>
-            </div>
-            {% include widgets/widget_image_card.html
-              slot='2'
-              canvas_id='preview-2'
-              file_input_id='file-2'
-              drop_hint_id='src3-drop-hint'
-            %}
-          </article>
-
-          <article class="source-card output-card">
-            <div class="panel-header subpanel-header source-card-header">
-              {% include widgets/widget_section_heading.html
-                tag='h2'
-                title_id='out-title'
-                title_class='shared-panel-title'
-                title='Output'
-                emphasis='subtle'
-              %}
-            </div>
-            <div class="preview-wrap output-wrap-inline">
-              <canvas id="output-canvas" width="960" height="540"></canvas>
-              <div class="preview-actions">
-                <button class="btn-chart-expand btn-preview-icon shared-icon-btn shared-icon-btn-sm shared-icon-btn-accent btn-preview-expand" type="button" data-expand-target="output-canvas" data-title-key="out" aria-label="Expand image" title="Expand"></button>
+            </article>
+            {% endfor %}
+            <article class="fusion-card" aria-labelledby="output-title">
+              <div class="fusion-card-head">
+                <h3 id="output-title" class="shared-panel-title" data-i18n="output">Output</h3>
               </div>
-            </div>
-          </article>
-        </div>
-
-        <div class="panel-block controls-row status-row">
-          <p class="hint" id="status">Load three images and generate.</p>
-        </div>
-      </section>
-
-      <section class="panel panel-output-edits">
-        <div class="output-edit-panel">
-          <div class="panel-header subpanel-header output-edit-header">
-            {% include widgets/widget_section_heading.html
-              tag='h2'
-              title_id='output-edit-title'
-              title_class='shared-panel-title'
-              title='Output edits'
-              emphasis='subtle'
-            %}
-            <button id="btn-output-reset" class="btn-secondary btn-reset-edits" type="button" disabled>Reset edits</button>
-          </div>
-          <p class="hint output-edit-hint" id="output-edit-hint">Basic non-destructive adjustments for the generated output before download.</p>
-          <div class="output-edit-grid range-skin-vivid">
-            <label class="shared-range-control" for="output-brightness">
-              <span class="shared-range-label-row"><span id="lbl-output-brightness">Brightness</span><strong id="val-output-brightness" class="shared-range-value">0</strong></span>
-              <input id="output-brightness" type="range" min="-100" max="100" step="1" value="0" disabled>
-            </label>
-            <label class="shared-range-control" for="output-contrast">
-              <span class="shared-range-label-row"><span id="lbl-output-contrast">Contrast</span><strong id="val-output-contrast" class="shared-range-value">0</strong></span>
-              <input id="output-contrast" type="range" min="-100" max="100" step="1" value="0" disabled>
-            </label>
-            <label class="shared-range-control" for="output-temperature">
-              <span class="shared-range-label-row"><span id="lbl-output-temperature">Temperature</span><strong id="val-output-temperature" class="shared-range-value">0</strong></span>
-              <input id="output-temperature" type="range" min="-100" max="100" step="1" value="0" disabled>
-            </label>
-            <label class="shared-range-control" for="output-tint">
-              <span class="shared-range-label-row"><span id="lbl-output-tint">Tint</span><strong id="val-output-tint" class="shared-range-value">0</strong></span>
-              <input id="output-tint" type="range" min="-100" max="100" step="1" value="0" disabled>
-            </label>
-            <label class="shared-range-control" for="output-saturation">
-              <span class="shared-range-label-row"><span id="lbl-output-saturation">Saturation</span><strong id="val-output-saturation" class="shared-range-value">0</strong></span>
-              <input id="output-saturation" type="range" min="-100" max="100" step="1" value="0" disabled>
-            </label>
-            <label class="shared-range-control" for="output-gamma">
-              <span class="shared-range-label-row"><span id="lbl-output-gamma">Gamma</span><strong id="val-output-gamma" class="shared-range-value">0</strong></span>
-              <input id="output-gamma" type="range" min="-100" max="100" step="1" value="0" disabled>
-            </label>
+              <div class="fusion-card-tools">
+                <button id="btn-generate" class="btn-primary" type="button" data-i18n="generate">Generate fusion</button>
+              </div>
+              <div class="fusion-card-picture">
+                {% include widgets/widget_image_card.html canvas_id='output' result=true width=960 height=640 hint_text='Load three images and generate.' hint_i18n_key='statusReady' %}
+              </div>
+            </article>
+            <p id="status" class="shared-status-hint fusion-status" aria-live="polite"></p>
           </div>
         </div>
       </section>
 
-    </main>
+      <section class="panel" aria-labelledby="edits-title">
+        <div class="panel-header">
+          <h2 id="edits-title" class="shared-panel-title" data-i18n="outputEditTitle">Output edits</h2>
+          <div class="shared-btn-group">
+            <button id="btn-reset" class="btn-secondary" type="button" data-i18n="reset" disabled>Reset edits</button>
+            <button id="btn-download" class="btn-primary" type="button" data-i18n="download" disabled>Download image</button>
+          </div>
+        </div>
+        <div class="panel-block">
+          <p class="hint" data-i18n="outputEditHint">Basic, reversible adjustments to the output before downloading it.</p>
+          {% include image/widget_adjustments.html id='output-edits' disabled=true %}
+        </div>
+      </section>
+
+    </div>
   </div>
 
-  <section id="image-modal-overlay" class="chart-modal-overlay hidden" aria-hidden="true">
-    <div class="image-modal" role="dialog" aria-modal="true" aria-labelledby="image-modal-title">
-      <h3 id="image-modal-title" class="sr-only">Image preview</h3>
-      <div class="image-modal-body shared-lightbox-stage">
-        <div class="image-modal-controls shared-corner-controls">
-          <div id="image-modal-view-group" class="modal-view-group">
-            <span id="lbl-image-modal-view" class="modal-view-label">View</span>
-            <div class="shared-segmented-group shared-segmented-sm" role="group" aria-labelledby="lbl-image-modal-view">
-              <button id="btn-modal-view-original" class="btn-ghost btn-sm active" type="button" data-view-mode="original">Original</button>
-              <button id="btn-modal-view-channel" class="btn-ghost btn-sm" type="button" data-view-mode="channel">Channel</button>
-            </div>
-          </div>
-          <button id="btn-close-image-modal" class="btn-preview-icon btn-modal-close shared-icon-btn shared-close-btn" type="button" aria-label="Close" title="Close">
-            <span aria-hidden="true" class="icon-close">
-              <svg viewBox="0 0 24 24" role="presentation" focusable="false">
-                <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </span>
-          </button>
-        </div>
-        <button id="btn-image-prev" class="btn-preview-icon btn-modal-nav shared-icon-btn shared-nav-btn" type="button" aria-label="Previous image" title="Previous">
-          <span aria-hidden="true" class="icon-arrow icon-arrow-left">
-            <svg viewBox="0 0 24 24" role="presentation" focusable="false">
-              <path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-        </button>
-        <canvas id="image-modal-canvas" class="shared-lightbox-media shared-lightbox-frame" width="960" height="540"></canvas>
-        <button id="btn-image-next" class="btn-preview-icon btn-modal-nav shared-icon-btn shared-nav-btn" type="button" aria-label="Next image" title="Next">
-          <span aria-hidden="true" class="icon-arrow icon-arrow-right">
-            <svg viewBox="0 0 24 24" role="presentation" focusable="false">
-              <path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  {% capture harriss_palette %}
-  <button class="palette-chip" type="button" data-palette-color="#58A6FF" style="--chip:#58A6FF"></button>
-  <button class="palette-chip" type="button" data-palette-color="#BC8CFF" style="--chip:#BC8CFF"></button>
-  <button class="palette-chip" type="button" data-palette-color="#3FB950" style="--chip:#3FB950"></button>
-  <button class="palette-chip" type="button" data-palette-color="#D29922" style="--chip:#D29922"></button>
-  <button class="palette-chip" type="button" data-palette-color="#F85149" style="--chip:#F85149"></button>
-  <button class="palette-chip" type="button" data-palette-color="#6E7681" style="--chip:#6E7681"></button>
+  {% capture viewer_controls %}
+  <div id="viewer-view" class="shared-segmented-group" role="group" aria-label="View" data-i18n-aria-label="view">
+    <button class="btn-ghost" type="button" data-value="original" aria-pressed="true">Original</button>
+    <button class="btn-ghost" type="button" data-value="channel" aria-pressed="false" data-i18n="viewChannel">Channel</button>
+  </div>
   {% endcapture %}
-  {% include widgets/widget_color_picker.html palette_chips=harriss_palette %}
+  {% include widgets/widget_lightbox.html overlay_id='viewer' media='canvas' controls=viewer_controls %}
 
+  {% include widgets/widget_color_picker.html palette='#58A6FF,#BC8CFF,#3FB950,#D29922,#F85149,#6E7681' %}

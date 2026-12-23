@@ -7,30 +7,17 @@ plugins:
 
 remote_theme: enheragu/tool-pages-theme
 
-shared_assets_base: /image-tools/assets/shared
+google_analytics: G-NB38N7JG5S
 
-defaults:
-  - scope:
-      path: ""
-      type: pages
-    values:
-      lang: en
-      compact_mode: true
-      project: image-tools
-      tool_name: Image Tools
-      analytics_measurement_id: G-NB38N7JG5S
-      footer_related_contextual: true
-      with_tabs: true
-      with_tools_nav: true
-  - scope:
-      path: "HarrisShutter"
-    values:
-      header_supertitle: Image Tools
-      tool_name: HarrisShutter
-      with_image_card: true
-      with_lightbox_stage: true
-  - scope:
-      path: "ChronoSync"
-    values:
-      header_supertitle: Image Tools
-      tool_name: ChronoSync
+# The tools of this site, in the order of the landing page and of the menu. They are written only here: the cards of the
+# landing page, the menu, the sitemap, and the name of the site over the title of each tool come from this list
+# (tool-pages-theme, widgets/widget_tool_cards.html). The picture of a card is the assets/og-image(-light).svg of its tool.
+tools:
+  - path: /HarrisShutter/
+    name: HarrisShutter
+    text_en: "Fuse three photos into Harris Shutter composites by mapping each image to an RGB or CYM channel. Motion between shots creates characteristic color-shift effects."
+    text_es: "Fusiona tres fotos en composiciones Harris Shutter asignando cada imagen a un canal RGB o CYM. Crea el característico efecto de desplazamiento de color producido por el movimiento entre tomas."
+  - path: /ChronoSync/
+    name: ChronoSync
+    text_en: "Align photos of the same location taken at different times and compose them into a collage. It uses feature detection to match the images and warp them to a common frame."
+    text_es: "Alinea fotos del mismo lugar tomadas en distintos momentos y componlas en un collage. Usa detección de puntos característicos para emparejar y deformar las imágenes a un encuadre común."

@@ -1,0 +1,26 @@
+{% comment %}
+  The adjustments of a picture, as sliders. SharedUiCore.bindRangeSet(id, …) gives their values, and ImageAdjust
+  (assets/image-adjust.js) applies them.
+  Params:
+    id         — id of the box (required). The slider of each adjustment is `<id>-brightness`, `<id>-contrast`…
+    photo      — true for a photo that goes into a larger picture: sharpness and vignette instead of gamma (optional)
+    disabled   — true while there is no picture (optional)
+{% endcomment %}
+{% assign adjustments = 'brightness|Brightness|Brillo|-100,contrast|Contrast|Contraste|-100,temperature|Temperature|Temperatura|-100,tint|Tint|Tinte|-100,saturation|Saturation|Saturación|-100' %}
+{% if include.photo %}
+  {% assign adjustments = adjustments | append: ',sharpness|Sharpness|Nitidez|0,vignette|Vignette|Viñeta|0' %}
+{% else %}
+  {% assign adjustments = adjustments | append: ',gamma|Gamma|Gamma|-100' %}
+{% endif %}
+{% assign adjustments = adjustments | split: ',' %}
+<div id="{{ include.id }}" class="shared-range-grid">
+  {% for adjustment in adjustments %}
+  {% assign parts = adjustment | split: '|' %}
+  {% assign key = parts[0] %}
+  {% assign name = parts[1] %}
+  {% assign name_es = parts[2] %}
+  {% assign min = parts[3] %}
+  {% assign input_id = include.id | append: '-' | append: key %}
+  {% include widgets/widget_range_control.html input_id=input_id key=key label_text=name label_es=name_es min=min disabled=include.disabled %}
+  {% endfor %}
+</div>

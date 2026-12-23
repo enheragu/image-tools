@@ -1,367 +1,243 @@
 ---
 layout: tool_document
-redirect_path: /image-tools
-header_supertitle: Image Tools
 meta_title: ChronoSync — Temporal photo alignment
 meta_description: Align photos of the same location taken at different times using feature detection and compose them into a collage.
-og_title: ChronoSync — Temporal photo alignment
-icon_href: /image-tools/ChronoSync/assets/favicon.svg
-lang_mode: path
 webapp_application_category: PhotoApplication
-header_title: ChronoSync
 header_subtitle: Align and compare photos across time
-header_subtitle_id: subtitle
 intro_title: What is ChronoSync?
-intro_text: "ChronoSync aligns photographs of the same place taken at different times and composes them into a pixel-level collage. Each image is matched against a reference using ORB — a fast feature detector that describes edges and corners rather than colour or texture, making it robust to seasonal foliage changes, snow, or lighting shifts — with an automatic fallback to the stronger SIFT detector for hard pairs. Correspondences are filtered with a mutual cross-check and a warp per image (similarity or mild affine) is estimated with RANSAC over several hypotheses, kept only when it aligns better than leaving the image untouched; the result is cropped to the shared valid overlap so every panel shows exactly the same scene. Date labels are read from EXIF metadata when available. All processing runs in the browser via WebAssembly — nothing is uploaded."
-footer_credits_html: |
-  <p id="footer-author">Author: <a href="https://enheragu.github.io/" target="_blank" rel="noopener noreferrer">Enrique Heredia-Aguado</a></p>
+intro_text: "ChronoSync aligns photographs of the same place taken at different times and composes them into a collage. It looks for the same points in each photo and in a reference one with ORB, a fast feature detector. When much of the scene has changed, such as the foliage, the snow, or the light, it also uses SIFT, which is slower but more distinctive. Each photo is then moved, rotated, and resized, without deforming it, so that as many places of the scene as possible match. If that is no better than leaving the photo untouched, it stays as it is.<br><br>The collage is cropped to the area that all the photos share, so every panel shows the same scene. The date labels are read from the EXIF metadata when available. All processing runs in the browser, and nothing is uploaded."
 with_heic_loader: true
 with_color_picker: true
 with_drop_zone: true
-with_progress_bar: true
-with_lightbox_stage: true
+with_image_card: true
+with_lightbox: true
+with_pyodide_runtime: true
+with_sim_status: true
 custom_css:
   - css/style.css
 custom_js:
+  - ../assets/image-adjust.js
   - js/i18n.js
-  - js/workers.js
+  - js/alignment.js
+  - js/collage.js
   - js/app.js
 ---
-<!--THEME_BODY-->
   <div class="content-shell">
-    <main>
+    <div class="shared-stack">
 
-      <!-- Upload & per-photo config panel -->
-      <section class="panel panel-upload" id="panel-upload">
+      <section class="panel" aria-labelledby="photos-title">
         <div class="panel-header">
-          {% include widgets/widget_section_heading.html
-            tag='h2'
-            title_id='upload-title'
-            title_class='shared-panel-title'
-            title='Photos'
-            emphasis='subtle'
-          %}
+          <h2 id="photos-title" class="shared-panel-title" data-i18n="uploadTitle">Photos</h2>
+          <div class="shared-btn-group">
+            <button id="btn-clear" class="btn-secondary" type="button" data-i18n="clearBtn" disabled>Clear all</button>
+          </div>
         </div>
+        <div class="panel-block">
+          <div id="photo-grid" class="photo-grid">
+            {% capture photos_icon %}<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>{% endcapture %}
+            {% include widgets/widget_drop_zone.html zone_id='photo-drop' icon_html=photos_icon hint_text='Drag &amp; drop photos here or' hint_i18n_key='dropHint' accept='image/*,.heic,.heif' multiple=true %}
+          </div>
+        </div>
+        <div class="panel-block align-block">
+          <p class="hint" data-i18n="referenceHint">The other photos are aligned to the reference, which stays as it is.</p>
+          {% include widgets/widget_run_block.html run_id='btn-align' run_text='Align photos' run_i18n_key='alignBtn' run_disabled=true status_id='status' progress=true %}
+        </div>
+      </section>
 
-        <div class="panel-block upload-top-row">
-          <!-- Left: drop zone (wider) -->
-          <div class="drop-zone-side">
-            {% capture chronosync_drop_buttons %}<div class="drop-zone-btns"><label for="file-add" class="btn-secondary btn-sm" id="lbl-add-photos">Browse files</label><input id="file-add" class="file-input-native sr-only" type="file" accept="image/*" multiple></div>{% endcapture %}
-            {% include widgets/widget_drop_zone.html
-              zone_id="photo-drop-zone"
-              aria_label="Add photos"
-              icon_html='<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="presentation" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>'
-              hint_text="Drag & drop photos here or"
-              hint_id="drop-zone-hint"
-              slot_buttons=chronosync_drop_buttons
-            %}
+      <section id="collage-panel" class="panel hidden" aria-labelledby="collage-title">
+        <div class="panel-header">
+          <h2 id="collage-title" class="shared-panel-title" data-i18n="previewTitle">Collage preview</h2>
+          <div class="shared-btn-group">
+            <button id="btn-download" class="btn-primary" type="button" data-i18n="downloadBtn">Download collage</button>
+          </div>
+        </div>
+        <div class="panel-block collage-block">
+          <div class="collage-picture">
+            {% include widgets/widget_image_card.html canvas_id='collage' result=true %}
+            <p id="save-status" class="shared-status-hint" aria-live="polite"></p>
           </div>
 
-          <!-- Right: label settings + generate controls stacked -->
-          <div class="config-right-col">
-            <!-- Label format settings -->
-            <div class="card label-config-side" id="label-global-controls">
-              <div class="label-config-header">
-                <span class="label-global-label" id="lbl-label-settings">Label settings</span>
+          <div class="collage-options">
+            <div class="option-group">
+              <h3 id="layout-label" class="shared-block-label" data-i18n="mosaicLayout">Layout</h3>
+              <div id="layout" class="shared-segmented-group shared-segmented-fill" role="group" aria-labelledby="layout-label">
+                <button class="btn-ghost" type="button" data-value="cascade" aria-pressed="true" data-i18n="mosaicCascade">Cascade</button>
+                <button class="btn-ghost" type="button" data-value="grid" aria-pressed="false" data-i18n="mosaicGrid">Grid</button>
+                <button class="btn-ghost" type="button" data-value="composite" aria-pressed="false" data-i18n="mosaicComposite">Composite</button>
               </div>
-              <div class="label-global-fields">
-                <!-- Row 1: Font + Size -->
-                <span class="label-global-field-label" id="lbl-label-font">Font</span>
-                <div class="label-global-row">
-                  <select id="label-global-font" class="label-global-select">
-                    <option value="system-ui, sans-serif">Sans-serif</option>
-                    <option value="Georgia, serif">Serif</option>
+              <div class="shared-field" data-for="cascade">
+                <span id="orientation-label" class="shared-field-name" data-i18n="mosaicOrient">Orientation</span>
+                <div id="orientation" class="shared-segmented-group shared-segmented-fill" role="group" aria-labelledby="orientation-label">
+                  <button class="btn-ghost" type="button" data-value="auto" aria-pressed="true" data-i18n="orientAuto">Auto</button>
+                  <button class="btn-ghost" type="button" data-value="sidebyside" aria-pressed="false" data-i18n="orientSide">Side by side</button>
+                  <button class="btn-ghost" type="button" data-value="stacked" aria-pressed="false" data-i18n="orientStacked">Stacked</button>
+                </div>
+              </div>
+              <div data-for="grid">
+                {% include widgets/widget_stepper.html input_id='columns' label_text='Columns' label_i18n_key='mosaicColumns' min='1' max='6' value='2' field_class='shared-field' %}
+              </div>
+              <div class="shared-field" data-for="composite">
+                <span id="pattern-label" class="shared-field-name" data-i18n="mosaicPattern">Pattern</span>
+                <div id="pattern" class="shared-segmented-group shared-segmented-fill" role="group" aria-labelledby="pattern-label">
+                  <button class="btn-ghost" type="button" data-value="stripes" aria-pressed="true" data-i18n="patStripes">Stripes</button>
+                  <button class="btn-ghost" type="button" data-value="blocks" aria-pressed="false" data-i18n="patBlocks">Blocks</button>
+                  <button class="btn-ghost" type="button" data-value="radial" aria-pressed="false" data-i18n="patRadial">Radial</button>
+                </div>
+              </div>
+              <div id="stripes" class="shared-field-grid" data-for="stripes">
+                {% include widgets/widget_stepper.html input_id='bands' label_text='Bands per photo' label_i18n_key='mosaicBands' min='1' max='8' value='1' field_class='shared-field' %}
+                {% include widgets/widget_range_control.html input_id='angle' key='angle' label_text='Angle' label_i18n_key='mosaicAngle' unit='°' max='180' step='5' %}
+              </div>
+              <div class="shared-field-grid" data-for="blocks">
+                {% include widgets/widget_stepper.html input_id='blocks-across' label_text='Blocks across' label_i18n_key='mosaicBlocksAcross' min='1' max='12' value='4' field_class='shared-field' %}
+                {% include widgets/widget_stepper.html input_id='blocks-down' label_text='Blocks down' label_i18n_key='mosaicBlocksDown' min='1' max='12' value='4' field_class='shared-field' %}
+              </div>
+              <div data-for="radial">
+                {% include widgets/widget_stepper.html input_id='sectors' label_text='Sectors' label_i18n_key='mosaicSectors' min='2' max='16' value='4' field_class='shared-field' %}
+              </div>
+              {% include widgets/widget_switch.html input_id='trim' label_text='Trim black' label_i18n_key='trimBlack' checked=true %}
+              <div data-for="gaps">
+                {% include widgets/widget_switch.html input_id='fill-gaps' label_text='Fill gaps' label_i18n_key='fillGaps' %}
+              </div>
+            </div>
+
+            <div class="option-group">
+              <h3 class="shared-block-label" data-i18n="guides">Guides</h3>
+              <p class="hint" data-i18n="guidesHint">Shown only on this page, not in the downloaded file.</p>
+              <div class="option-row" data-for="cascade grid">
+                {% include widgets/widget_switch.html input_id='guide-keypoints' label_text='Show keypoints' label_i18n_key='showKps' %}
+                {% include widgets/widget_switch.html input_id='guide-grid' label_text='Show grid' label_i18n_key='showGrid' %}
+              </div>
+              <div data-for="composite">
+                {% include widgets/widget_switch.html input_id='guide-edges' label_text='Show the edges of each photo' label_i18n_key='showEdges' checked=true %}
+              </div>
+            </div>
+
+            <div id="label-options" class="option-group">
+              <h3 class="shared-block-label" data-i18n="labelSettings">Label settings</h3>
+              <div class="shared-field">
+                <label for="label-font" data-i18n="labelFont">Font</label>
+                <div class="option-row option-row--fill">
+                  <select id="label-font">
+                    <option value="system-ui, sans-serif" data-i18n="fontSans">Sans-serif</option>
+                    <option value="Georgia, serif" data-i18n="fontSerif">Serif</option>
                     <option value="Impact, Haettenschweiler, sans-serif">Impact</option>
-                    <option value="'Courier New', Courier, monospace">Monospace</option>
+                    <option value="'Courier New', Courier, monospace" data-i18n="fontMono">Monospace</option>
                   </select>
-                  <div class="label-format-btns">
-                    <button id="label-global-bold" class="label-fmt-btn" type="button" aria-label="Bold" aria-pressed="false" title="Bold"><b>B</b></button>
-                    <button id="label-global-italic" class="label-fmt-btn" type="button" aria-label="Italic" aria-pressed="false" title="Italic"><i>I</i></button>
+                  <div class="shared-segmented-group">
+                    <button id="label-bold" class="btn-ghost" type="button" aria-pressed="false" aria-label="Bold" title="Bold" data-i18n-aria-label="bold" data-i18n-title="bold"><b>B</b></button>
+                    <button id="label-italic" class="btn-ghost" type="button" aria-pressed="false" aria-label="Italic" title="Italic" data-i18n-aria-label="italic" data-i18n-title="italic"><i>I</i></button>
                   </div>
                 </div>
-                <span class="label-global-field-label" id="lbl-label-size">Size</span>
-                <div class="stepper label-size-stepper">
-                  <button class="btn-stepper" data-step-target="label-global-size" data-step="-1" type="button">−</button>
-                  <input id="label-global-size" type="number" min="5" max="80" step="1" value="27">
-                  <button class="btn-stepper" data-step-target="label-global-size" data-step="1" type="button">+</button>
-                </div>
-                <!-- Row 2: Color + Bg -->
-                <span class="label-global-field-label" id="lbl-label-color">Text color</span>
-                <button id="label-global-color" class="label-color-swatch btn-ghost btn-sm" type="button" aria-label="Label text color" style="--swatch:#FFD700"></button>
-                <span class="label-global-field-label" id="lbl-label-bg-opacity">Bg color</span>
-                <button id="label-global-bg-color" class="label-color-swatch btn-ghost btn-sm" type="button" aria-label="Label background color" style="--swatch:#000000"></button>
-                <!-- Row 3: Position + Margin -->
-                <span class="label-global-field-label" id="lbl-label-position">Position</span>
-                <select id="label-global-pos" class="label-global-select">
-                  <option value="bottom-left">Bottom left</option>
-                  <option value="bottom-right">Bottom right</option>
-                  <option value="top-left">Top left</option>
-                  <option value="top-right">Top right</option>
+              </div>
+              {% include widgets/widget_range_control.html input_id='label-size' key='size' label_text='Size' label_i18n_key='labelSize' min='5' max='80' value='27' %}
+              <div class="option-row">
+                <button id="label-color" class="shared-color-button" type="button" aria-labelledby="label-color-name"></button>
+                <span id="label-color-name" class="option-name" data-i18n="labelColor">Text color</span>
+                <button id="label-background" class="shared-color-button" type="button" aria-labelledby="label-background-name"></button>
+                <span id="label-background-name" class="option-name" data-i18n="labelBackground">Background color</span>
+              </div>
+              <div class="shared-field" data-for="cascade grid">
+                <label for="label-position" data-i18n="labelPos">Position</label>
+                <select id="label-position">
+                  <option value="bottom-left" data-i18n="posBottomLeft">Bottom left</option>
+                  <option value="bottom-right" data-i18n="posBottomRight">Bottom right</option>
+                  <option value="top-left" data-i18n="posTopLeft">Top left</option>
+                  <option value="top-right" data-i18n="posTopRight">Top right</option>
                 </select>
-                <span class="label-global-field-label" id="lbl-label-margin">Margin</span>
-                <div class="label-size-wrap">
-                  <input type="range" id="label-global-margin" class="label-global-range" min="0" max="5" step="0.25" value="1">
-                  <span id="val-label-global-margin" class="label-size-val">1%</span>
-                </div>
+              </div>
+              <div data-for="cascade grid">
+                {% include widgets/widget_range_control.html input_id='label-margin' key='margin' label_text='Margin' label_i18n_key='labelMargin' unit='%' max='5' step='0.25' value='1' %}
               </div>
             </div>
 
-            <!-- Generate controls -->
-            <div class="card generate-controls-card" id="upload-actions-row">
-              <div class="upload-ref-cluster">
-                <label id="lbl-reference" for="select-reference">Reference</label>
-                <select id="select-reference" class="ref-select" aria-label="Reference image"></select>
+            <div class="option-group">
+              <div class="option-head">
+                <h3 class="shared-block-label" data-i18n="outputEdits">Output edits</h3>
+                <button id="btn-reset" class="btn-secondary btn-sm" type="button" data-i18n="resetEdits">Reset edits</button>
               </div>
-              <div class="shared-btn-group shared-btn-group--2">
-                <button id="btn-align" class="btn-primary" type="button" disabled>Align photos</button>
-                <button id="btn-clear" class="btn-secondary" type="button" disabled>Clear all</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="photo-cards-grid" class="photo-cards-grid"></div>
-
-        <div class="panel-block status-row">
-          <p class="hint" id="status-upload">Add at least two photos to begin.</p>
-          {% include widgets/widget_progress_bar.html wrap_id="progress-bar-wrap" bar_id="progress-bar" hidden=true %}
-        </div>
-      </section>
-
-      <!-- Collage preview + output edits (auto-composed after alignment) -->
-      <section class="panel panel-preview hidden" id="panel-preview">
-        <div class="panel-header">
-          {% include widgets/widget_section_heading.html
-            tag='h2'
-            title_id='preview-title'
-            title_class='shared-panel-title'
-            title='Collage preview'
-            emphasis='subtle'
-          %}
-        </div>
-
-        <div class="panel-block mosaic-controls">
-          <label class="mosaic-field">
-            <span id="lbl-mosaic-mode">Layout</span>
-            <select id="mosaic-mode" class="mosaic-select">
-              <option value="cascade">Cascade</option>
-              <option value="grid">Grid</option>
-              <option value="composite">Composite</option>
-            </select>
-          </label>
-          <label class="mosaic-field mosaic-sub" data-show="cascade">
-            <span id="lbl-mosaic-orient">Orientation</span>
-            <select id="mosaic-orientation" class="mosaic-select">
-              <option value="auto">Auto</option>
-              <option value="sidebyside">Side by side</option>
-              <option value="stacked">Stacked</option>
-            </select>
-          </label>
-          <label class="mosaic-field mosaic-sub hidden" data-show="grid">
-            <span id="lbl-mosaic-cols">Columns</span>
-            <input id="mosaic-cols" class="mosaic-num" type="number" min="1" max="6" value="2">
-          </label>
-          <label class="mosaic-field mosaic-sub hidden" data-show="composite">
-            <span id="lbl-mosaic-pattern">Pattern</span>
-            <select id="mosaic-pattern" class="mosaic-select">
-              <option value="stripes">Stripes</option>
-              <option value="blocks">Blocks</option>
-              <option value="radial">Radial</option>
-            </select>
-          </label>
-          <label class="mosaic-field mosaic-sub hidden" data-show="stripes">
-            <span id="lbl-mosaic-bands">Bands/img</span>
-            <input id="mosaic-bands" class="mosaic-num" type="number" min="1" max="8" value="1">
-          </label>
-          <label class="mosaic-field mosaic-sub hidden" data-show="stripes">
-            <span id="lbl-mosaic-angle">Angle</span>
-            <input id="mosaic-angle" class="mosaic-range" type="range" min="0" max="180" step="5" value="0">
-            <span id="val-mosaic-angle" class="mosaic-val">0°</span>
-          </label>
-          <label class="mosaic-field mosaic-sub hidden" data-show="blocks">
-            <span id="lbl-mosaic-blocks">Blocks</span>
-            <input id="mosaic-blocks-x" class="mosaic-num" type="number" min="1" max="12" value="4">
-            <span class="mosaic-x">×</span>
-            <input id="mosaic-blocks-y" class="mosaic-num" type="number" min="1" max="12" value="4">
-          </label>
-          <label class="mosaic-field mosaic-sub hidden" data-show="radial">
-            <span id="lbl-mosaic-sectors">Sectors</span>
-            <input id="mosaic-sectors" class="mosaic-num" type="number" min="2" max="16" value="4">
-          </label>
-          <label class="mosaic-field mosaic-sub toggle-label hidden" data-show="composite" for="toggle-fill-gaps">
-            <input id="toggle-fill-gaps" type="checkbox">
-            <span id="lbl-fill-gaps">Fill gaps</span>
-          </label>
-        </div>
-
-        <div class="panel-block preview-controls-row">
-          <label class="toggle-label" for="toggle-keypoints">
-            <input id="toggle-keypoints" type="checkbox" checked>
-            <span id="lbl-show-keypoints">Show keypoints</span>
-          </label>
-          <label class="toggle-label" for="toggle-grid">
-            <input id="toggle-grid" type="checkbox">
-            <span id="lbl-show-grid">Show grid</span>
-          </label>
-          <label class="toggle-label" for="toggle-trim-black">
-            <input id="toggle-trim-black" type="checkbox" checked>
-            <span id="lbl-trim-black">Trim black</span>
-          </label>
-          <div class="shared-btn-group">
-            <button id="btn-download" class="btn-secondary" type="button" disabled>Download collage</button>
-          </div>
-        </div>
-
-        <div class="preview-layout">
-          <div class="collage-wrap" id="collage-wrap">
-            <canvas id="collage-canvas"></canvas>
-            <div class="preview-actions">
-              <button id="btn-expand-collage" class="btn-chart-expand btn-preview-icon shared-icon-btn shared-icon-btn-sm shared-icon-btn-accent" type="button" aria-label="Expand collage" title="Expand"></button>
-            </div>
-          </div>
-
-          <div class="output-edit-panel">
-            <div class="panel-header subpanel-header output-edit-header">
-              {% include widgets/widget_section_heading.html
-                tag='h2'
-                title_id='output-edit-title'
-                title_class='shared-panel-title'
-                title='Output edits'
-                emphasis='subtle'
-              %}
-              <button id="btn-output-reset" class="btn-secondary btn-reset-edits" type="button" disabled>Reset edits</button>
-            </div>
-            <div class="output-edit-grid range-skin-vivid">
-              <label class="shared-range-control" for="output-brightness">
-                <span class="shared-range-label-row"><span id="lbl-output-brightness">Brightness</span><strong id="val-output-brightness" class="shared-range-value">0</strong></span>
-                <input id="output-brightness" type="range" min="-100" max="100" step="1" value="0" disabled>
-              </label>
-              <label class="shared-range-control" for="output-contrast">
-                <span class="shared-range-label-row"><span id="lbl-output-contrast">Contrast</span><strong id="val-output-contrast" class="shared-range-value">0</strong></span>
-                <input id="output-contrast" type="range" min="-100" max="100" step="1" value="0" disabled>
-              </label>
-              <label class="shared-range-control" for="output-temperature">
-                <span class="shared-range-label-row"><span id="lbl-output-temperature">Temperature</span><strong id="val-output-temperature" class="shared-range-value">0</strong></span>
-                <input id="output-temperature" type="range" min="-100" max="100" step="1" value="0" disabled>
-              </label>
-              <label class="shared-range-control" for="output-tint">
-                <span class="shared-range-label-row"><span id="lbl-output-tint">Tint</span><strong id="val-output-tint" class="shared-range-value">0</strong></span>
-                <input id="output-tint" type="range" min="-100" max="100" step="1" value="0" disabled>
-              </label>
-              <label class="shared-range-control" for="output-saturation">
-                <span class="shared-range-label-row"><span id="lbl-output-saturation">Saturation</span><strong id="val-output-saturation" class="shared-range-value">0</strong></span>
-                <input id="output-saturation" type="range" min="-100" max="100" step="1" value="0" disabled>
-              </label>
-              <label class="shared-range-control" for="output-gamma">
-                <span class="shared-range-label-row"><span id="lbl-output-gamma">Gamma</span><strong id="val-output-gamma" class="shared-range-value">0</strong></span>
-                <input id="output-gamma" type="range" min="-100" max="100" step="1" value="0" disabled>
-              </label>
+              {% include image/widget_adjustments.html id='output-edits' %}
             </div>
           </div>
         </div>
       </section>
 
-    </main>
+    </div>
   </div>
 
-  <!-- Collage expand lightbox -->
-  <section id="collage-modal-overlay" class="chart-modal-overlay hidden" aria-hidden="true">
-    <div class="shared-lightbox-stage" role="dialog" aria-modal="true" aria-labelledby="collage-modal-title">
-      <h3 id="collage-modal-title" class="sr-only">Collage preview</h3>
-      <button id="btn-close-collage-modal" class="collage-modal-close shared-icon-btn shared-close-btn" type="button" aria-label="Close" title="Close">
-        <svg viewBox="0 0 24 24" role="presentation" focusable="false" width="20" height="20">
-          <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      </button>
-      <img id="collage-modal-img" class="shared-lightbox-media shared-lightbox-frame" alt="">
-    </div>
-  </section>
-
-  <!-- Photo edit gallery modal -->
-  <section id="photo-edit-modal-overlay" class="chart-modal-overlay hidden" aria-hidden="true">
-    <div class="photo-edit-modal" role="dialog" aria-modal="true" aria-labelledby="photo-edit-modal-title">
-      <div class="photo-edit-stage">
-
-        <div class="photo-edit-image-col">
-          <button id="btn-photo-modal-prev" class="btn-preview-icon btn-modal-nav shared-icon-btn shared-nav-btn" type="button" aria-label="Previous photo" title="Previous">
-            <svg viewBox="0 0 24 24" role="presentation" focusable="false" width="20" height="20">
-              <path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+  <template id="photo-template">
+    <article class="photo-card">
+      <div class="photo-picture preview-wrap has-image" draggable="true">
+        <canvas></canvas>
+        <div class="preview-actions">
+          <button class="photo-edit shared-icon-btn shared-icon-btn-sm shared-icon-btn-accent" type="button" aria-label="Edit photo" title="Edit photo" data-i18n-aria-label="editPhoto" data-i18n-title="editPhoto">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8m6 0h2M4 16h2m6 0h8"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></svg>
           </button>
-          <canvas id="photo-edit-canvas" class="photo-edit-canvas"></canvas>
-          <button id="btn-photo-modal-next" class="btn-preview-icon btn-modal-nav shared-icon-btn shared-nav-btn" type="button" aria-label="Next photo" title="Next">
-            <svg viewBox="0 0 24 24" role="presentation" focusable="false" width="20" height="20">
-              <path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <button class="photo-remove shared-icon-btn shared-icon-btn-sm shared-icon-btn-danger" type="button" aria-label="Remove photo" title="Remove photo" data-i18n-aria-label="removePhoto" data-i18n-title="removePhoto">
+            <span aria-hidden="true" class="icon-trash"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7m-8 0 1 12.5A1.5 1.5 0 0 0 9.49 21h5.02A1.5 1.5 0 0 0 16 19.5L17 7M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </button>
         </div>
-
-        <div class="photo-edit-sidebar">
-          <div class="photo-edit-sidebar-header">
-            <span id="photo-edit-modal-title" class="photo-edit-sidebar-name"></span>
-            <button id="btn-close-photo-edit" class="btn-preview-icon shared-icon-btn shared-close-btn" type="button" aria-label="Close" title="Close">
-              <svg viewBox="0 0 24 24" role="presentation" focusable="false" width="18" height="18">
-                <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
-          </div>
-          <div class="photo-edit-sidebar-body">
-
-            <div class="photo-edit-section-title">Adjustments</div>
-            <div class="photo-edit-sliders range-skin-vivid">
-              <label class="shared-range-control" for="photo-edit-brightness">
-                <span class="shared-range-label-row"><span>Brightness</span><strong id="val-photo-edit-brightness" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-brightness" type="range" min="-100" max="100" step="1" value="0">
-              </label>
-              <label class="shared-range-control" for="photo-edit-contrast">
-                <span class="shared-range-label-row"><span>Contrast</span><strong id="val-photo-edit-contrast" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-contrast" type="range" min="-100" max="100" step="1" value="0">
-              </label>
-              <label class="shared-range-control" for="photo-edit-temperature">
-                <span class="shared-range-label-row"><span>Temperature</span><strong id="val-photo-edit-temperature" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-temperature" type="range" min="-100" max="100" step="1" value="0">
-              </label>
-              <label class="shared-range-control" for="photo-edit-tint">
-                <span class="shared-range-label-row"><span>Tint</span><strong id="val-photo-edit-tint" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-tint" type="range" min="-100" max="100" step="1" value="0">
-              </label>
-              <label class="shared-range-control" for="photo-edit-saturation">
-                <span class="shared-range-label-row"><span>Saturation</span><strong id="val-photo-edit-saturation" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-saturation" type="range" min="-100" max="100" step="1" value="0">
-              </label>
-              <label class="shared-range-control" for="photo-edit-sharpness">
-                <span class="shared-range-label-row"><span>Sharpness</span><strong id="val-photo-edit-sharpness" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-sharpness" type="range" min="0" max="100" step="1" value="0">
-              </label>
-              <label class="shared-range-control" for="photo-edit-vignette">
-                <span class="shared-range-label-row"><span>Vignette</span><strong id="val-photo-edit-vignette" class="shared-range-value">0</strong></span>
-                <input id="photo-edit-vignette" type="range" min="0" max="100" step="1" value="0">
-              </label>
-            </div>
-
-            <div class="photo-edit-section-title">Label</div>
-            <div class="photo-edit-label-controls">
-              <label class="label-toggle">
-                <input type="checkbox" id="photo-edit-label-enabled">
-                <span>Show label</span>
-              </label>
-              <input type="text" id="photo-edit-label-text" class="label-text-input" placeholder="Date" aria-label="Label text">
-              <div class="photo-edit-label-row">
-                <button id="photo-edit-label-color" class="label-color-swatch btn-ghost btn-sm" type="button" aria-label="Label color" style="--swatch:#FFD700"></button>
-                <select id="photo-edit-label-pos" class="label-pos-select" aria-label="Label position">
-                  <option value="bottom-left">Bottom left</option>
-                  <option value="bottom-right">Bottom right</option>
-                  <option value="top-left">Top left</option>
-                  <option value="top-right">Top right</option>
-                </select>
-              </div>
-            </div>
-
-          </div>
+      </div>
+      <div class="photo-fields">
+        <div class="photo-head">
+          <span class="photo-name"></span>
+          <button class="photo-earlier shared-icon-btn shared-icon-btn-sm" type="button" aria-label="Move earlier" title="Move earlier" data-i18n-aria-label="moveEarlier" data-i18n-title="moveEarlier">
+            <span aria-hidden="true" class="icon-arrow"><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </button>
+          <button class="photo-later shared-icon-btn shared-icon-btn-sm" type="button" aria-label="Move later" title="Move later" data-i18n-aria-label="moveLater" data-i18n-title="moveLater">
+            <span aria-hidden="true" class="icon-arrow"><svg viewBox="0 0 24 24"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </button>
         </div>
+        <label class="photo-choice"><input class="photo-reference" type="radio" name="reference"><span data-i18n="referenceLabel">Reference image</span></label>
+        {% include widgets/widget_switch.html label_text='Date label' label_i18n_key='dateLabelTitle' switch_class='photo-label-switch' %}
+        <input class="photo-label-text shared-text-field" type="text" placeholder="Date" aria-label="Label text" data-i18n-placeholder="datePlaceholder" data-i18n-aria-label="labelTextAria">
+      </div>
+    </article>
+  </template>
 
+  {% include widgets/widget_lightbox.html overlay_id='viewer' media='canvas' %}
+
+  {% capture editor_arrows %}
+  <div class="shared-btn-group">
+    <button id="editor-previous" class="shared-icon-btn shared-icon-btn-sm" type="button" aria-label="Previous image" title="Previous image" data-modal-prev>
+      <span aria-hidden="true" class="icon-arrow"><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+    <button id="editor-next" class="shared-icon-btn shared-icon-btn-sm" type="button" aria-label="Next image" title="Next image" data-modal-next>
+      <span aria-hidden="true" class="icon-arrow"><svg viewBox="0 0 24 24"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+  </div>
+  {% endcapture %}
+  {% capture editor_body %}
+  <div class="editor">
+    <div class="editor-picture"><canvas id="editor-canvas"></canvas></div>
+    <div class="editor-options">
+      <div class="option-group">
+        <div class="option-head">
+          <h4 class="shared-block-label" data-i18n="adjustments">Adjustments</h4>
+          <button id="editor-reset" class="btn-secondary btn-sm" type="button" data-i18n="resetEdits">Reset edits</button>
+        </div>
+        {% include image/widget_adjustments.html id='photo-edits' photo=true %}
+      </div>
+      <div class="option-group">
+        <h4 class="shared-block-label" data-i18n="labelSection">Label</h4>
+        {% include widgets/widget_switch.html input_id='editor-label-on' label_text='Show label' label_i18n_key='showLabel' %}
+        <div class="option-row option-row--fill">
+          <input id="editor-label-text" class="shared-text-field" type="text" placeholder="Date" aria-label="Label text" data-i18n-placeholder="datePlaceholder" data-i18n-aria-label="labelTextAria">
+          <button id="editor-label-color" class="shared-color-button" type="button" aria-label="Label color" data-i18n-aria-label="photoLabelColor"></button>
+        </div>
+        <div class="shared-field" data-for="cascade grid">
+          <label for="editor-label-position" data-i18n="labelPos">Position</label>
+          <select id="editor-label-position">
+            <option value="bottom-left" data-i18n="posBottomLeft">Bottom left</option>
+            <option value="bottom-right" data-i18n="posBottomRight">Bottom right</option>
+            <option value="top-left" data-i18n="posTopLeft">Top left</option>
+            <option value="top-right" data-i18n="posTopRight">Top right</option>
+          </select>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
+  {% endcapture %}
+  {% include widgets/widget_modal.html overlay_id='editor' title_id='editor-title' close_id='editor-close' header_extra=editor_arrows body=editor_body modal_class='editor-window' %}
 
   {% include widgets/widget_color_picker.html %}

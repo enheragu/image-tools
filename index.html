@@ -1,28 +1,18 @@
 ---
 layout: tool_document
-redirect_path: /image-tools
-meta_title: Image Tools — Photography web tools
-meta_description: Landing page for image and photography web tools.
-og_title: Image Tools — Photography web tools
-header_title: Image Tools
-header_subtitle: Photography and image processing tools for the web
-intro_title: Image Tools
-intro_text: Choose one tool to continue. This landing centralizes access to photography and image processing tools.
-footer_report_tool_title: Landing
-footer_credits_html: |
-  <p>Author: <a href="https://enheragu.github.io/" target="_blank" rel="noopener noreferrer">Enrique Heredia-Aguado</a></p>
-shared_scripts_show_back_button: false
 with_landing_shell: true
-custom_js:
-  - js/i18n.js
-  - js/app.js
+meta_title: Image Tools — Photography web tools
+meta_title_es: Image Tools — Herramientas web de fotografía
+meta_description: Landing page for image and photography web tools.
+header_subtitle: Photography and image processing tools for the web
+header_subtitle_es: Herramientas de fotografía y procesado de imagen para la web
+intro_title: Pick a tool and get started
+intro_title_es: Elige una herramienta y empieza
+intro_text: "Each tool targets a specific photography or image processing task. All processing runs in your browser, and nothing is uploaded to any server."
+intro_text_es: "Cada herramienta resuelve una tarea concreta de fotografía o procesado de imagen. Todo el procesado se ejecuta en tu navegador, sin subir nada a ningún servidor."
 ---
-<!--THEME_BODY-->
   <div class="content-shell">
-
-    <main>
-      <section id="image-tools" class="tools-section tools-panel">
-        <div id="tools-grid" class="tools-grid"></div>
-      </section>
-    </main>
+    <section id="image-tools" class="tools-section">
+      {% include widgets/widget_tool_cards.html %}
+    </section>
   </div>
