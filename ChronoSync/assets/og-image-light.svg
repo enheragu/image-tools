@@ -6,8 +6,8 @@
       --c-surface: #ffffff;
       --c-border:  #dde1e7;
       --c-text:    #3a4658;
-      --c-blue:    #58a6ff;
-      --c-gray:    #6e7681;
+      --c-blue:    #0171ba;
+      --c-gray:    #769393;
       --c-device:  #eef2f7;
       --c-screen:  #e6ebf1;
       --c-ghost:   #ccd4de;

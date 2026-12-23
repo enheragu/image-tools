@@ -7,7 +7,7 @@
         fill="#1a212b" stroke="#30363d" stroke-width="1.5"/>
 
   <!-- Digital minutes 24 (seven-segment, lit) -->
-  <g stroke="#79c0ff" stroke-width="2" stroke-linecap="round">
+  <g stroke="#51e1f2" stroke-width="2" stroke-linecap="round">
     <!-- 2 = a b g e d -->
     <line x1="33" y1="25" x2="38" y2="25"/>
     <line x1="39" y1="27" x2="39" y2="31"/>
@@ -21,7 +21,7 @@
     <line x1="51" y1="33" x2="51" y2="37"/>
   </g>
   <!-- Colon: cut in half at the seam -->
-  <g fill="#79c0ff">
+  <g fill="#51e1f2">
     <rect x="25" y="29" width="3" height="3" rx="1"/>
     <rect x="25" y="34" width="3" height="3" rx="1"/>
   </g>
@@ -37,6 +37,6 @@
     <line x1="15.5" y1="37.5" x2="13.7" y2="38.5"/>
     <line x1="19.5" y1="41.5" x2="18.5" y2="43.3"/>
   </g>
-  <line x1="25" y1="32" x2="16.3" y2="27" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="25" cy="32" r="1.8" fill="#58a6ff"/>
+  <line x1="25" y1="32" x2="16.3" y2="27" stroke="#55aefc" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="25" cy="32" r="1.8" fill="#55aefc"/>
 </svg>

@@ -4,7 +4,7 @@
   "start_url": "/image-tools/HarrisShutter/",
   "display": "standalone",
   "background_color": "#0b1220",
-  "theme_color": "#58a6ff",
+  "theme_color": "#0171ba",
   "description": "Fuse three images into Harris Shutter composites using RGB or CYM channel mapping.",
   "icons": [
     {

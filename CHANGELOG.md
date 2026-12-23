@@ -11,6 +11,7 @@ Versioning note: minor releases mark visible feature jumps; patch releases cover
 maintenance updates, including text and style polish that does not change behavior.
 
 ## [Unreleased]
+- UI: the icons, the cards of the landing page, and the preview images have the same colors as the pages.
 
 ## [0.5.0](https://github.com/enheragu/image-tools/releases/tag/v0.5.0) - 2026-12-23
 - Feature: ChronoSync gives always the same alignment, and aligns more pairs of photos in which much of the scene has changed. The search was random before, so the same photos could align well one time and badly the next.

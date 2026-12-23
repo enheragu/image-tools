@@ -16,13 +16,13 @@
   <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#bg)" stroke="#30363d"/>
 
   <g>
-    <use href="#mixLeft" fill="#f85149"/>
-    <use href="#mixRight" fill="#3fb950"/>
-    <use href="#mixTop" fill="#58a6ff"/>
+    <use href="#mixLeft" fill="#fe433f"/>
+    <use href="#mixRight" fill="#a5e059"/>
+    <use href="#mixTop" fill="#55aefc"/>
 
-    <use href="#mixLeft" clip-path="url(#clipRight)" fill="#d29922"/>
-    <use href="#mixLeft" clip-path="url(#clipTop)" fill="#bc8cff"/>
-    <use href="#mixRight" clip-path="url(#clipTop)" fill="#79c0ff"/>
+    <use href="#mixLeft" clip-path="url(#clipRight)" fill="#e59e09"/>
+    <use href="#mixLeft" clip-path="url(#clipTop)" fill="#bc78ac"/>
+    <use href="#mixRight" clip-path="url(#clipTop)" fill="#51e1f2"/>
 
     <g clip-path="url(#clipLeft)">
       <g clip-path="url(#clipRight)">
